@@ -19,6 +19,7 @@ import { installWorkflow } from "../installer/install.js";
 import { uninstallAllWorkflows, uninstallWorkflow, checkActiveRuns } from "../installer/uninstall.js";
 import { getWorkflowStatus, listRuns } from "../installer/status.js";
 import { runWorkflow } from "../installer/run.js";
+import { clearRuns } from "../installer/clear.js";
 import { listBundledWorkflows } from "../installer/workflow-fetch.js";
 import { readRecentLogs } from "../lib/logger.js";
 import { getRecentEvents, getRunEvents, type AntfarmEvent } from "../installer/events.js";
@@ -92,6 +93,7 @@ function printUsage() {
       "antfarm workflow uninstall <name>    Uninstall a workflow (blocked if runs active)",
       "antfarm workflow uninstall --all     Uninstall all workflows (--force to override)",
       "antfarm workflow run <name> <task>   Start a workflow run",
+      "antfarm workflow clear [--force]      Clear completed/failed runs (--force includes running)",
       "antfarm workflow status <query>      Check run status (task substring, run ID prefix)",
       "antfarm workflow runs                List all workflow runs",
       "antfarm workflow resume <run-id>     Resume a failed run from where it left off",
@@ -329,6 +331,17 @@ async function main() {
 
   if (args.length < 2) { printUsage(); process.exit(1); }
   if (group !== "workflow") { printUsage(); process.exit(1); }
+
+  if (action === "clear") {
+    const force = args.includes("--force");
+    const result = clearRuns({ force });
+    if (result.cleared === 0) {
+      console.log("Nothing to clear.");
+    } else {
+      console.log(`Cleared ${result.cleared} run(s) (${result.steps} steps, ${result.stories} stories, ${result.events} events).`);
+    }
+    return;
+  }
 
   if (action === "runs") {
     const runs = listRuns();
